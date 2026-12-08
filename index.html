@@ -227,6 +227,10 @@
     }
 
     .profile-actions { margin-top: var(--gap); }
+	
+	td.soft, td.firm { font-weight: 700; }
+	td.soft { color: var(--soft); }
+	td.firm { color: var(--firm); }
 
     body.settings-open { overflow: hidden; }
 
@@ -565,9 +569,16 @@
       }
       for (const p of settings.profiles) {
         const row = body.insertRow();
-        for (const value of [p.name, p.width, p.weight, p.soft, p.firm]) {
-          row.insertCell().textContent = value;
-        }
+		for (const value of [p.name, p.width, p.weight]) {
+		  row.insertCell().textContent = value;
+		}
+		// Valeurs enregistrées sous la forme « 38 psi / 2.6 bar »
+		for (const key of ["soft", "firm"]) {
+		  const [psi, bar] = String(p[key]).split(" / ");
+		  const cell = row.insertCell();
+		  cell.className = key;
+		  cell.textContent = settings.unit === "bar" ? bar ?? psi : psi;
+		}
         const button = document.createElement("button");
         button.type = "button";
         button.className = "icon-btn";
@@ -700,6 +711,7 @@
       applyTheme();
       $("weightBody").value = settings.weight;
       showResult();
+	  renderProfiles();
     }
 
     function fillSettingsFields() {
@@ -812,7 +824,6 @@
     darkQuery.addEventListener("change", applyTheme);
 
     applySettings();
-    renderProfiles();
     loadData();
     loadNotes();
     loadCopyright();
