@@ -656,7 +656,7 @@
       const url = URL.createObjectURL(new Blob(["profiles:\n" + items.join("\n") + "\n"], { type: "application/yaml" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "profils.yaml";
+      link.download = "tire_pressure_profils.yaml";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       profileMessage("");
