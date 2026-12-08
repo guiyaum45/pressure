@@ -227,10 +227,10 @@
     }
 
     .profile-actions { margin-top: var(--gap); }
-	
-	td.soft, td.firm { font-weight: 700; }
-	td.soft { color: var(--soft); }
-	td.firm { color: var(--firm); }
+
+    td.soft, td.firm { font-weight: 700; }
+    td.soft { color: var(--soft); }
+    td.firm { color: var(--firm); }
 
     body.settings-open { overflow: hidden; }
 
@@ -266,6 +266,37 @@
 
     dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
     dialog input { width: 100%; }
+
+    /* Téléphone : profils en vignettes */
+    @media (max-width: 600px) {
+      table, tbody { display: block; }
+      thead { display: none; }
+      tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas: "name name" "width weight" "soft firm" "del del";
+        grid-template-columns: 1fr auto;
+        align-content: start;
+        column-gap: 4px;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-alt);
+      }
+      td { display: block; padding: 2px 0; border: 0; }
+      td:nth-child(1) { grid-area: name; align-self: center; font-weight: 700; font-size: 0.82rem; white-space: normal; overflow-wrap: anywhere; }
+      td:nth-child(2) { grid-area: width; color: var(--muted); }
+      td:nth-child(3) { grid-area: weight; color: var(--muted); text-align: right; }
+      td.soft { grid-area: soft; }
+      td.firm { grid-area: firm; text-align: right; }
+      td.soft::before, td.firm::before { display: block; font-size: 0.68rem; font-weight: 400; color: var(--muted); text-transform: uppercase; }
+      td.soft::before { content: "Souple"; }
+      td.firm::before { content: "Ferme"; }
+      td.col-action { grid-area: del; position: static; width: auto; padding: 4px 0 0; justify-self: end; background: none; }
+      .col-action .icon-btn { width: 28px; height: 28px; }
+      td[colspan] { grid-area: 1 / 1 / auto / -1; }
+    }
   </style>
 </head>
 <body>
@@ -430,9 +461,9 @@
   </div>
 
   <script>
-	const DATA_URL = "./assets/data/pressure.yaml";
-	const NOTES_URL = "./assets/content/notes.md";
-	const COPYRIGHT_URL = "./assets/content/copyright.md";
+    const DATA_URL = "./assets/data/pressure.yaml";
+    const NOTES_URL = "./assets/content/notes.md";
+    const COPYRIGHT_URL = "./assets/content/copyright.md";
     const SETTINGS_KEY = "tire_pressure_settings_v1";
     const DEFAULTS = { weight: "82", unit: "psi", theme: "auto" };
     const MIN_WEIGHT_KG = 40;
@@ -503,12 +534,12 @@
       return result;
     }
 
-    function formatPressure(psi, unit) {
-      const parts = {
-        psi: Math.round(psi) + " psi",
-        bar: (psi * data.psiToBarFactor).toFixed(1) + " bar"
-      };
-      return unit ? parts[unit] : parts.psi + " / " + parts.bar;
+    function toBar(psi) {
+      return Number((psi * data.psiToBarFactor).toFixed(1));
+    }
+
+    function formatPressure(value, unit) {
+      return unit === "bar" ? Number(value).toFixed(1) + " bar" : Math.round(value) + " psi";
     }
 
     function setStatus(message, isError = false) {
@@ -518,8 +549,9 @@
 
     function showResult() {
       if (!lastResult) return;
-      $("softPressure").textContent = formatPressure(lastResult.soft, settings.unit);
-      $("firmPressure").textContent = formatPressure(lastResult.firm, settings.unit);
+      const value = (psi) => formatPressure(settings.unit === "bar" ? toBar(psi) : psi, settings.unit);
+      $("softPressure").textContent = value(lastResult.soft);
+      $("firmPressure").textContent = value(lastResult.firm);
     }
 
     function recompute() {
@@ -569,16 +601,14 @@
       }
       for (const p of settings.profiles) {
         const row = body.insertRow();
-		for (const value of [p.name, p.width, p.weight]) {
-		  row.insertCell().textContent = value;
-		}
-		// Valeurs enregistrées sous la forme « 38 psi / 2.6 bar »
-		for (const key of ["soft", "firm"]) {
-		  const [psi, bar] = String(p[key]).split(" / ");
-		  const cell = row.insertCell();
-		  cell.className = key;
-		  cell.textContent = settings.unit === "bar" ? bar ?? psi : psi;
-		}
+        for (const value of [p.name, p.width + " mm", p.weight + " kgs"]) {
+          row.insertCell().textContent = value;
+        }
+        for (const key of ["soft", "firm"]) {
+          const cell = row.insertCell();
+          cell.className = key;
+          cell.textContent = formatPressure(p[key + (settings.unit === "bar" ? "Bar" : "Psi")], settings.unit);
+        }
         const button = document.createElement("button");
         button.type = "button";
         button.className = "icon-btn";
@@ -607,7 +637,7 @@
       if (!storeSettings()) setStatus(NOTE_NO_STORAGE, true);
     }
 
-    const PROFILE_KEYS = ["name", "width", "weight", "soft", "firm"];
+    const PROFILE_KEYS = ["name", "width", "weight", "softPsi", "softBar", "firmPsi", "firmBar"];
     let imported = [];  // profils lus, en attente de confirmation
 
     function profileMessage(message, isError = false) {
@@ -621,12 +651,12 @@
         return;
       }
       const items = settings.profiles.map((p) => PROFILE_KEYS
-        .map((key, i) => (i ? "    " : "  - ") + key + ": " + JSON.stringify(String(p[key])))
+        .map((key, i) => (i ? "    " : "  - ") + key + ": " + JSON.stringify(p[key] ?? ""))
         .join("\n"));
       const url = URL.createObjectURL(new Blob(["profiles:\n" + items.join("\n") + "\n"], { type: "application/yaml" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "tire_pressure_profils.yaml";
+      link.download = "profils.yaml";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       profileMessage("");
@@ -643,7 +673,11 @@
         if (!m || !profile || !PROFILE_KEYS.includes(m[2])) throw new Error("ligne non reconnue : " + line);
         profile[m[2]] = m[3].startsWith('"') ? JSON.parse(m[3]) : m[3];
       }
-      if (!profiles.length || !profiles.every((p) => PROFILE_KEYS.every((key) => p[key]))) {
+      for (const profile of profiles) {
+        for (const key of PROFILE_KEYS.slice(1)) profile[key] = Number(profile[key]);
+      }
+      const complete = (p) => p.name && PROFILE_KEYS.slice(1).every((key) => p[key] > 0);
+      if (!profiles.length || !profiles.every(complete)) {
         throw new Error("profils absents ou incomplets");
       }
       return profiles;
@@ -679,10 +713,12 @@
       // Pas de profil pour un poids hors plage : les pressions ne lui correspondraient pas
       if (!lastResult?.inRange) return;
       pending = {
-        width: lastResult.width + " mm",
-        weight: Math.round(lastResult.weight * 10) / 10 + " kgs",
-        soft: formatPressure(lastResult.soft),
-        firm: formatPressure(lastResult.firm)
+        width: lastResult.width,
+        weight: Math.round(lastResult.weight * 10) / 10,
+        softPsi: Math.round(lastResult.soft),
+        softBar: toBar(lastResult.soft),
+        firmPsi: Math.round(lastResult.firm),
+        firmBar: toBar(lastResult.firm)
       };
       $("nameForm").reset();
       $("nameDialog").showModal();
@@ -711,7 +747,7 @@
       applyTheme();
       $("weightBody").value = settings.weight;
       showResult();
-	  renderProfiles();
+      renderProfiles();
     }
 
     function fillSettingsFields() {
