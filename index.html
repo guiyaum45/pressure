@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="icon" href="./favicon.ico">
+  <link rel="apple-touch-icon" href="./assets/images/favicon-256.png">
+  <link rel="manifest" href="./manifest.json">
+  <title>Tire Pressure</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --btn-bg: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --error: #b91c1c;
+      --soft: #f97316;
+      --firm: #8b5cf6;
+      --gap: 16px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --btn-bg: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      --error: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container, #resultsArea, .stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: var(--gap);
+    }
+
+    .panel, .card, dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .input-unit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 140px;
+      padding: 6px 10px;
+      background: var(--surface);
+    }
+
+    button {
+      padding: 0 14px;
+      background: var(--btn-bg);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: #6d28d9;
+      border-color: #6d28d9;
+      color: #fff;
+    }
+
+    button:hover { filter: brightness(0.97); }
+    button:disabled { opacity: 0.5; cursor: default; }
+
+    .icon-btn {
+      width: 38px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+
+    .actions-row, .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .actions-row {
+      justify-content: space-between;
+      margin-top: var(--gap);
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    .status.error {
+      color: var(--error);
+      font-weight: 600;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+
+    .card.soft { border: 2px solid var(--soft); }
+    .card.firm { border: 2px solid var(--firm); }
+
+    .card-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .card-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+
+    .note {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    /* Colonne de suppression : reste visible quand le tableau défile */
+    .col-action {
+      position: sticky;
+      right: 0;
+      width: 1%;
+      padding: 4px;
+      background: var(--surface);
+    }
+
+    th.col-action { background: var(--surface-alt); }
+
+    button.danger {
+      background: var(--error);
+      border-color: var(--error);
+      color: var(--surface);
+    }
+
+    .profile-actions { margin-top: var(--gap); }
+
+    body.settings-open { overflow: hidden; }
+
+    .settings-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+      background: var(--bg);
+      padding: var(--gap);
+    }
+
+    .settings-card {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-header h2 { margin: 0; }
+
+    .settings-note { text-align: center; }
+    .copyright { font-size: 0.65rem; }
+
+    dialog {
+      width: min(360px, calc(100% - 32px));
+      color: var(--text);
+    }
+
+    dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
+    dialog input { width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="settings-screen" id="settingsScreen" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="settings-card stack">
+      <div class="settings-header">
+        <h2 id="settingsTitle">Réglages</h2>
+        <button type="button" class="icon-btn" id="settingsCloseBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="settingsWeight">Votre poids</label>
+        <div class="input-unit">
+          <input type="text" id="settingsWeight" inputmode="decimal">
+          <span class="status">kgs</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="unitSelect">Unité</label>
+        <select id="unitSelect">
+          <option value="psi">PSI</option>
+          <option value="bar">Bar</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="themeSelect">Thème</label>
+        <select id="themeSelect">
+          <option value="auto">Système</option>
+          <option value="light">Clair</option>
+          <option value="dark">Sombre</option>
+        </select>
+      </div>
+
+      <div class="status error" id="settingsError" hidden></div>
+
+      <div class="btn-group">
+        <button type="button" class="primary" id="settingsSaveBtn">Enregistrer</button>
+        <button type="button" id="settingsResetBtn">Réinitialiser</button>
+      </div>
+
+      <div class="status settings-note" id="settingsNote"></div>
+      <div class="status settings-note copyright" id="copyright"></div>
+    </div>
+  </div>
+
+  <dialog id="nameDialog" aria-labelledby="profileNameLabel">
+    <form class="stack" id="nameForm">
+      <div class="field">
+        <label for="profileName" id="profileNameLabel">Nom</label>
+        <input type="text" id="profileName" maxlength="40" autocomplete="off" required>
+      </div>
+      <div class="btn-group">
+        <button type="submit" class="primary">Ajouter</button>
+        <button type="button" id="nameCancelBtn">Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteMessage">
+    <form class="stack" method="dialog">
+      <div id="deleteMessage"></div>
+      <div class="btn-group">
+        <button value="delete" class="danger">Supprimer</button>
+        <button value="cancel" autofocus>Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="importDialog" aria-labelledby="importMessage">
+    <form class="stack" method="dialog">
+      <div id="importMessage"></div>
+      <div class="btn-group">
+        <button value="import" class="primary">Importer</button>
+        <button value="cancel" autofocus>Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="container">
+    <section class="panel" id="paramsPanel">
+      <div class="stack">
+        <div class="field">
+          <label for="stepWidth">Largeur réelle de votre pneu sur sa roue (mesure au pied à coulisse)</label>
+          <div class="input-unit">
+            <select id="stepWidth"></select>
+            <span class="status">mm</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="weightBody">Votre poids</label>
+          <div class="input-unit">
+            <input type="text" id="weightBody" inputmode="decimal">
+            <span class="status">kgs</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="weightBike">Poids de votre vélo et éventuellement votre équipement</label>
+          <div class="input-unit">
+            <input type="text" id="weightBike" inputmode="decimal">
+            <span class="status">kgs</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <div class="btn-group">
+          <button type="button" class="primary" id="updateBtn" disabled>Mettre à jour</button>
+          <button type="button" id="saveBtn" disabled>Enregistrer</button>
+          <button type="button" class="icon-btn" id="settingsBtn" aria-label="Réglages" title="Réglages">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.488.488 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </button>
+        </div>
+        <div class="status" id="statusMsg" role="status"></div>
+      </div>
+    </section>
+
+    <div id="resultsArea">
+      <section class="summary-grid">
+        <div class="card soft">
+          <div class="card-label">Souple</div>
+          <div class="card-value" id="softPressure">—</div>
+        </div>
+        <div class="card firm">
+          <div class="card-label">Ferme</div>
+          <div class="card-value" id="firmPressure">—</div>
+        </div>
+      </section>
+
+      <section class="panel" id="notesPanel" hidden>
+        <p class="note" id="notes"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Profils</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Largeur réelle</th>
+                <th>Poids du système</th>
+                <th>Souple</th>
+                <th>Ferme</th>
+                <th class="col-action" aria-label="Supprimer"></th>
+              </tr>
+            </thead>
+            <tbody id="profileTableBody"></tbody>
+          </table>
+        </div>
+        <div class="btn-group profile-actions">
+          <button type="button" id="exportBtn">Exporter</button>
+          <button type="button" id="importBtn">Importer</button>
+          <input type="file" id="importFile" accept=".yaml,.yml" hidden>
+        </div>
+        <div class="status" id="profileMsg" role="status"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+	const DATA_URL = "./assets/data/pressure.yaml";
+	const NOTES_URL = "./assets/content/notes.md";
+	const COPYRIGHT_URL = "./assets/content/copyright.md";
+    const SETTINGS_KEY = "tire_pressure_settings_v1";
+    const DEFAULTS = { weight: "82", unit: "psi", theme: "auto" };
+    const MIN_WEIGHT_KG = 40;
+    const MAX_WEIGHT_KG = 200;
+    const MAX_PRESSURE_PSI = 110;
+    const NOTE_STORAGE = "Ces réglages sont enregistrés uniquement sur cet appareil.";
+    const NOTE_NO_STORAGE = "Stockage indisponible : les données ne seront pas conservées.";
+
+    const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+
+    const $ = (id) => document.getElementById(id);
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let data = null;        // contenu de pressure.yaml
+    let lastResult = null;  // dernier calcul affiché
+    let pending = null;     // profil en attente d'un nom
+    let toDelete = null;    // profil en attente de confirmation
+    let settings = loadSettings();
+
+    // Accepte la virgule décimale ; NaN si la saisie n'est pas un nombre
+    function toNumber(text) {
+      return Number(String(text).trim().replace(",", "."));
+    }
+
+    // Chaque valeur est contrôlée séparément : une valeur invalide est ignorée
+    function loadSettings() {
+      const result = { ...DEFAULTS, profiles: [] };
+      try {
+        const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+        if (typeof raw.weight === "string") result.weight = raw.weight;
+        if (["psi", "bar"].includes(raw.unit)) result.unit = raw.unit;
+        if (["auto", "light", "dark"].includes(raw.theme)) result.theme = raw.theme;
+        if (Array.isArray(raw.profiles)) result.profiles = raw.profiles.filter(Boolean);
+      } catch {
+        // Stockage indisponible ou illisible : valeurs par défaut
+      }
+      return result;
+    }
+
+    function storeSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // Lecture du sous-ensemble YAML utilisé par pressure.yaml
+    function parseData(text) {
+      const result = {};
+      let section = null;
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim() || line.trim().startsWith("#")) continue;
+        let m;
+        if ((m = line.match(/^(\w+):\s*([\d.]+)?\s*$/))) {
+          if (m[2]) result[m[1]] = Number(m[2]);
+          else section = result[m[1]] = {};
+        } else if (section && (m = line.match(/^\s+(\d+):\s*\{\s*slope:\s*(-?[\d.]+),\s*intercept:\s*(-?[\d.]+)\s*\}\s*$/))) {
+          section[m[1]] = { slope: Number(m[2]), intercept: Number(m[3]) };
+        } else {
+          throw new Error("ligne non reconnue : " + line);
+        }
+      }
+      if (!result.psiToBarFactor || !result.softCoefficients || !result.firmCoefficients) {
+        throw new Error("données incomplètes");
+      }
+      return result;
+    }
+
+    function formatPressure(psi, unit) {
+      const parts = {
+        psi: Math.round(psi) + " psi",
+        bar: (psi * data.psiToBarFactor).toFixed(1) + " bar"
+      };
+      return unit ? parts[unit] : parts.psi + " / " + parts.bar;
+    }
+
+    function setStatus(message, isError = false) {
+      $("statusMsg").textContent = message;
+      $("statusMsg").className = isError ? "status error" : "status";
+    }
+
+    function showResult() {
+      if (!lastResult) return;
+      $("softPressure").textContent = formatPressure(lastResult.soft, settings.unit);
+      $("firmPressure").textContent = formatPressure(lastResult.firm, settings.unit);
+    }
+
+    function recompute() {
+      const width = Number($("stepWidth").value);
+      const entered = toNumber($("weightBody").value) + toNumber($("weightBike").value);
+      if (!Number.isFinite(entered)) {
+        lastResult = null;
+        $("softPressure").textContent = $("firmPressure").textContent = "—";
+        setStatus("Saisissez les poids sous forme de nombres.", true);
+        return;
+      }
+
+      const warnings = [];
+      const weight = Math.min(Math.max(entered, MIN_WEIGHT_KG), MAX_WEIGHT_KG);
+      if (entered !== weight) {
+        const sign = entered > weight ? ">" : "<";
+        warnings.push(`Attention: poids ${sign}${weight}kg n'est pas supporté. Nous ne disposons d’aucune donnée pour cette plage.`);
+      }
+
+      const pressure = (table) => weight * table[width].slope + table[width].intercept;
+      const soft = pressure(data.softCoefficients);
+      const firm = pressure(data.firmCoefficients);
+      if (Math.max(soft, firm) > MAX_PRESSURE_PSI) {
+        const maxBar = (MAX_PRESSURE_PSI * data.psiToBarFactor).toFixed(1);
+        warnings.push(`Attention: Les valeurs de pression >${MAX_PRESSURE_PSI}psi (${maxBar} bar) ne sont pas supporté. Si le calculateur indique ${MAX_PRESSURE_PSI} psi / ${maxBar.replace(".", ",")} bar, une pression plus élevée pourrait être nécessaire. Nous recommandons plutôt d’opter pour des pneus plus larges.`);
+      }
+
+      lastResult = {
+        width,
+        weight: entered,
+        inRange: entered === weight,
+        soft: Math.min(soft, MAX_PRESSURE_PSI),
+        firm: Math.min(firm, MAX_PRESSURE_PSI)
+      };
+      setStatus(warnings.join("\n"), true);
+      showResult();
+    }
+
+    function renderProfiles() {
+      const body = $("profileTableBody");
+      body.replaceChildren();
+      if (!settings.profiles.length) {
+        const cell = body.insertRow().insertCell();
+        cell.colSpan = 6;
+        cell.textContent = "Aucune donnée disponible.";
+        return;
+      }
+      for (const p of settings.profiles) {
+        const row = body.insertRow();
+        for (const value of [p.name, p.width, p.weight, p.soft, p.firm]) {
+          row.insertCell().textContent = value;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "icon-btn";
+        button.title = "Supprimer";
+        button.setAttribute("aria-label", "Supprimer le profil " + p.name);
+        button.innerHTML = TRASH_ICON;
+        button.addEventListener("click", () => askDelete(p));
+        const cell = row.insertCell();
+        cell.className = "col-action";
+        cell.append(button);
+      }
+    }
+
+    function askDelete(profile) {
+      toDelete = profile;
+      $("deleteMessage").textContent = `Supprimer le profil « ${profile.name} » ?`;
+      $("deleteDialog").returnValue = "";
+      $("deleteDialog").showModal();
+    }
+
+    // Fermeture par « Supprimer », « Annuler » ou la touche Échap
+    function confirmDelete() {
+      if ($("deleteDialog").returnValue !== "delete") return;
+      settings.profiles = settings.profiles.filter((p) => p !== toDelete);
+      renderProfiles();
+      if (!storeSettings()) setStatus(NOTE_NO_STORAGE, true);
+    }
+
+    const PROFILE_KEYS = ["name", "width", "weight", "soft", "firm"];
+    let imported = [];  // profils lus, en attente de confirmation
+
+    function profileMessage(message, isError = false) {
+      $("profileMsg").textContent = message;
+      $("profileMsg").className = isError ? "status error" : "status";
+    }
+
+    function exportProfiles() {
+      if (!settings.profiles.length) {
+        profileMessage("Aucun profil à exporter.", true);
+        return;
+      }
+      const items = settings.profiles.map((p) => PROFILE_KEYS
+        .map((key, i) => (i ? "    " : "  - ") + key + ": " + JSON.stringify(String(p[key])))
+        .join("\n"));
+      const url = URL.createObjectURL(new Blob(["profiles:\n" + items.join("\n") + "\n"], { type: "application/yaml" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "tire_pressure_profils.yaml";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      profileMessage("");
+    }
+
+    // Lecture du format produit par exportProfiles
+    function parseProfiles(text) {
+      const profiles = [];
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim() || line.trim().startsWith("#") || line.trim() === "profiles:") continue;
+        const m = line.match(/^\s*(-\s+)?(\w+):\s*(.*?)\s*$/);
+        if (m?.[1]) profiles.push({});
+        const profile = profiles.at(-1);
+        if (!m || !profile || !PROFILE_KEYS.includes(m[2])) throw new Error("ligne non reconnue : " + line);
+        profile[m[2]] = m[3].startsWith('"') ? JSON.parse(m[3]) : m[3];
+      }
+      if (!profiles.length || !profiles.every((p) => PROFILE_KEYS.every((key) => p[key]))) {
+        throw new Error("profils absents ou incomplets");
+      }
+      return profiles;
+    }
+
+    async function readImportFile() {
+      const file = $("importFile").files[0];
+      if (!file) return;
+      try {
+        imported = parseProfiles(await file.text());
+        profileMessage("");
+        $("importMessage").textContent =
+          `Remplacer le tableau (${settings.profiles.length} profil(s)) par les ${imported.length} profil(s) du fichier ?`;
+        $("importDialog").returnValue = "";
+        $("importDialog").showModal();
+      } catch (error) {
+        console.error(error);
+        profileMessage("Fichier invalide : le tableau n'a pas été modifié.", true);
+      }
+      $("importFile").value = "";  // permet de choisir à nouveau le même fichier
+    }
+
+    function confirmImport() {
+      if ($("importDialog").returnValue !== "import") return;
+      settings.profiles = imported;
+      renderProfiles();
+      profileMessage(storeSettings() ? "Profils importés." : NOTE_NO_STORAGE);
+    }
+
+    // Bouton « Enregistrer » : calcule puis demande le nom du profil
+    function askProfileName() {
+      recompute();
+      // Pas de profil pour un poids hors plage : les pressions ne lui correspondraient pas
+      if (!lastResult?.inRange) return;
+      pending = {
+        width: lastResult.width + " mm",
+        weight: Math.round(lastResult.weight * 10) / 10 + " kgs",
+        soft: formatPressure(lastResult.soft),
+        firm: formatPressure(lastResult.firm)
+      };
+      $("nameForm").reset();
+      $("nameDialog").showModal();
+    }
+
+    function addProfile(event) {
+      event.preventDefault();
+      const name = $("profileName").value.trim();
+      if (!name) {
+        $("profileName").value = "";
+        $("nameForm").reportValidity();
+        return;
+      }
+      settings.profiles.push({ name, ...pending });
+      renderProfiles();
+      $("nameDialog").close();
+      if (!storeSettings()) setStatus(NOTE_NO_STORAGE, true);
+    }
+
+    function applyTheme() {
+      const dark = settings.theme === "dark" || (settings.theme === "auto" && darkQuery.matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    }
+
+    function applySettings() {
+      applyTheme();
+      $("weightBody").value = settings.weight;
+      showResult();
+    }
+
+    function fillSettingsFields() {
+      $("settingsWeight").value = settings.weight;
+      $("unitSelect").value = settings.unit;
+      $("themeSelect").value = settings.theme;
+      $("settingsError").hidden = true;
+    }
+
+    function openSettings() {
+      fillSettingsFields();
+      $("settingsNote").textContent = storeSettings() ? NOTE_STORAGE : NOTE_NO_STORAGE;
+      $("settingsScreen").hidden = false;
+      document.body.classList.add("settings-open");
+    }
+
+    function closeSettings() {
+      $("settingsScreen").hidden = true;
+      document.body.classList.remove("settings-open");
+      $("settingsBtn").focus();
+    }
+
+    function saveSettings() {
+      const weight = $("settingsWeight").value.trim();
+      const kg = toNumber(weight);
+      if (weight && !(kg > 0 && kg <= MAX_WEIGHT_KG)) {
+        $("settingsError").textContent = `Saisissez un poids valide (${MAX_WEIGHT_KG} kg maximum).`;
+        $("settingsError").hidden = false;
+        return;
+      }
+      const weightChanged = weight !== $("weightBody").value.trim();
+      Object.assign(settings, { weight, unit: $("unitSelect").value, theme: $("themeSelect").value });
+      const saved = storeSettings();
+      applySettings();
+      if (weightChanged && lastResult) recompute();
+      closeSettings();
+      if (!saved) setStatus(NOTE_NO_STORAGE, true);
+    }
+
+    // Les profils enregistrés sont conservés
+    function resetSettings() {
+      Object.assign(settings, DEFAULTS);
+      storeSettings();
+      applySettings();
+      if (lastResult) recompute();
+      fillSettingsFields();
+    }
+
+    // Texte d'aide : sauts de ligne convertis en <br/>, **texte** en gras
+    async function loadNotes() {
+      try {
+        const response = await fetch(NOTES_URL, { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        $("notes").innerHTML = (await response.text())
+          .trim()
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+          .replace(/\r?\n/g, "<br/>");
+        $("notesPanel").hidden = false;
+      } catch (error) {
+        console.error(error);  // le bloc reste masqué
+      }
+    }
+
+    // Une <div> par ligne (des <div> déjà présentes dans le fichier sont acceptées)
+    async function loadCopyright() {
+      try {
+        const response = await fetch(COPYRIGHT_URL, { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const lines = (await response.text()).trim().split(/\r?\n/);
+        $("copyright").replaceChildren(...lines.map((line) => {
+          const div = document.createElement("div");
+          div.textContent = line.trim().replace(/^<div>|<\/div>$/g, "");
+          return div;
+        }));
+      } catch (error) {
+        console.error(error);  // le bloc reste vide
+      }
+    }
+
+    async function loadData() {
+      try {
+        const response = await fetch(DATA_URL, { cache: "no-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        data = parseData(await response.text());
+        // Largeurs proposées : celles qui ont les deux jeux de coefficients
+        const widths = Object.keys(data.softCoefficients).filter((w) => w in data.firmCoefficients);
+        $("stepWidth").replaceChildren(...widths.map((w) => new Option(w)));
+        $("updateBtn").disabled = $("saveBtn").disabled = false;
+      } catch (error) {
+        console.error(error);
+        setStatus("Impossible de charger les données de calcul (pressure.yaml).", true);
+      }
+    }
+
+    $("updateBtn").addEventListener("click", recompute);
+    $("saveBtn").addEventListener("click", askProfileName);
+    $("nameForm").addEventListener("submit", addProfile);
+    $("deleteDialog").addEventListener("close", confirmDelete);
+    $("exportBtn").addEventListener("click", exportProfiles);
+    $("importBtn").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", readImportFile);
+    $("importDialog").addEventListener("close", confirmImport);
+    $("nameCancelBtn").addEventListener("click", () => $("nameDialog").close());
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("settingsCloseBtn").addEventListener("click", closeSettings);
+    $("settingsSaveBtn").addEventListener("click", saveSettings);
+    $("settingsResetBtn").addEventListener("click", resetSettings);
+    darkQuery.addEventListener("change", applyTheme);
+
+    applySettings();
+    renderProfiles();
+    loadData();
+    loadNotes();
+    loadCopyright();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+    }
+  </script>
+</body>
+</html>
