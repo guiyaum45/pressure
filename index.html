@@ -70,16 +70,10 @@
     }
 
     .field {
+	  position: relative;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
       gap: 5px;
-    }
-
-    .input-unit {
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     label {
@@ -297,6 +291,51 @@
       .col-action .icon-btn { width: 28px; height: 28px; }
       td[colspan] { grid-area: 1 / 1 / auto / -1; }
     }
+	
+	.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .field-value { font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .label-help { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-help {
+      width: 18px; height: 18px; padding: 0; border-radius: 50%;
+      border: 1px solid var(--muted); background: transparent; color: var(--muted);
+      font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+    }
+	.info-bubble {
+	  position: absolute;
+	  top: 28px;
+	  left: 0;
+	  z-index: 5;
+	  width: max-content;
+	  max-width: 100%;
+	  padding: 6px 10px;
+	  border-radius: 8px;
+	  border: 1px solid var(--border);
+	  background: var(--surface-alt);
+	  color: var(--text);
+	  font-size: 0.78rem;
+	  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+	}
+    .range { --thumb: 22px; --p: 0; position: relative; height: var(--thumb); }
+    .rail, .fill, .ticks { position: absolute; top: 50%; transform: translateY(-50%); }
+    .rail { left: 0; right: 0; height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; }
+    .rail .fill { left: 0; width: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p)); height: 100%; border-radius: 0; background: #6d28d9; }
+    /* Points en arrière-plan, sous le curseur, discrets */
+    .ticks { left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); height: 3px; display: flex; justify-content: space-between; pointer-events: none; }
+    .tick { width: 3px; height: 3px; margin: 0 -1.5px; border-radius: 50%; background: rgba(15, 23, 42, 0.28); }
+    .range input {
+      -webkit-appearance: none; appearance: none; position: absolute; inset: 0;
+      width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent;
+    }
+    .range input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; }
+    .range input::-moz-range-track { height: var(--thumb); background: transparent; }
+    .range input::-webkit-slider-thumb {
+      -webkit-appearance: none; width: var(--thumb); height: var(--thumb);
+      border: 0; border-radius: 50%; background: #6d28d9; box-shadow: none;
+    }
+    .range input::-moz-range-thumb {
+      width: var(--thumb); height: var(--thumb); box-sizing: border-box;
+      border: 0; border-radius: 50%; background: #6d28d9; box-shadow: none;
+    }
   </style>
 </head>
 <body>
@@ -308,10 +347,13 @@
       </div>
 
       <div class="field">
-        <label for="settingsWeight">Votre poids</label>
-        <div class="input-unit">
-          <input type="text" id="settingsWeight" inputmode="decimal">
-          <span class="status">kgs</span>
+        <div class="field-head">
+          <label for="settingsWeight">Votre poids</label>
+          <output class="field-value" for="settingsWeight"><span id="settingsWeightOut">82</span> kgs</output>
+        </div>
+        <div class="range">
+          <span class="rail"><span class="fill"></span></span>
+          <input type="range" id="settingsWeight" min="40" max="120" step="1" value="82">
         </div>
       </div>
 
@@ -331,8 +373,6 @@
           <option value="dark">Sombre</option>
         </select>
       </div>
-
-      <div class="status error" id="settingsError" hidden></div>
 
       <div class="btn-group">
         <button type="button" class="primary" id="settingsSaveBtn">Enregistrer</button>
@@ -381,26 +421,39 @@
     <section class="panel" id="paramsPanel">
       <div class="stack">
         <div class="field">
-          <label for="stepWidth">Largeur réelle de votre pneu sur sa roue (mesure au pied à coulisse)</label>
-          <div class="input-unit">
-            <select id="stepWidth"></select>
-            <span class="status">mm</span>
+          <div class="field-head">
+            <span class="label-help">
+              <label for="stepWidth">Largeur réelle de votre pneu</label>
+              <button type="button" class="legend-help" id="widthInfoBtn" aria-expanded="false" aria-controls="widthInfo">?</button>
+            </span>
+            <output class="field-value" for="stepWidth"><span id="stepWidthOut">25</span> mm</output>
+          </div>
+          <div class="info-bubble" id="widthInfo" role="tooltip" hidden>Une mesure au pied à coulisse est recommandée.</div>
+          <div class="range">
+            <span class="rail"><span class="fill"></span><span class="ticks"></span></span>
+            <input type="range" id="stepWidth" min="25" max="55" step="1" value="25">
           </div>
         </div>
 
         <div class="field">
-          <label for="weightBody">Votre poids</label>
-          <div class="input-unit">
-            <input type="text" id="weightBody" inputmode="decimal">
-            <span class="status">kgs</span>
+          <div class="field-head">
+            <label for="weightBody">Poids du pilote</label>
+            <output class="field-value" for="weightBody"><span id="weightBodyOut">82</span> kgs</output>
+          </div>
+          <div class="range">
+            <span class="rail"><span class="fill"></span></span>
+            <input type="range" id="weightBody" min="40" max="120" step="1" value="82">
           </div>
         </div>
 
         <div class="field">
-          <label for="weightBike">Poids de votre vélo et éventuellement votre équipement</label>
-          <div class="input-unit">
-            <input type="text" id="weightBike" inputmode="decimal">
-            <span class="status">kgs</span>
+          <div class="field-head">
+            <label for="weightBike">Poids du vélo + équipement</label>
+            <output class="field-value" for="weightBike"><span id="weightBikeOut">10</span> kgs</output>
+          </div>
+          <div class="range">
+            <span class="rail"><span class="fill"></span><span class="ticks"></span></span>
+            <input type="range" id="weightBike" min="5" max="20" step="0.5" value="10">
           </div>
         </div>
       </div>
@@ -466,8 +519,6 @@
     const COPYRIGHT_URL = "./assets/content/copyright.md";
     const SETTINGS_KEY = "tire_pressure_settings_v1";
     const DEFAULTS = { weight: "82", unit: "psi", theme: "auto" };
-    const MIN_WEIGHT_KG = 40;
-    const MAX_WEIGHT_KG = 200;
     const MAX_PRESSURE_PSI = 110;
     const NOTE_STORAGE = "Ces réglages sont enregistrés uniquement sur cet appareil.";
     const NOTE_NO_STORAGE = "Stockage indisponible : les données ne seront pas conservées.";
@@ -483,9 +534,18 @@
     let toDelete = null;    // profil en attente de confirmation
     let settings = loadSettings();
 
-    // Accepte la virgule décimale ; NaN si la saisie n'est pas un nombre
-    function toNumber(text) {
-      return Number(String(text).trim().replace(",", "."));
+    // Curseurs : valeur affichée en haut à droite, partie parcourue en violet
+    function syncSlider(input) {
+      $(input.id + "Out").textContent = input.value;
+      input.parentElement.style.setProperty("--p", (input.value - input.min) / (input.max - input.min));
+    }
+
+    // Points de graduation (un par pas), derrière le curseur
+    function buildTicks(input) {
+      const count = Math.round((input.max - input.min) / input.step);
+      input.parentElement.querySelector(".ticks")?.replaceChildren(
+        ...Array.from({ length: count + 1 }, () => Object.assign(document.createElement("span"), { className: "tick" }))
+      );
     }
 
     // Chaque valeur est contrôlée séparément : une valeur invalide est ignorée
@@ -556,20 +616,9 @@
 
     function recompute() {
       const width = Number($("stepWidth").value);
-      const entered = toNumber($("weightBody").value) + toNumber($("weightBike").value);
-      if (!Number.isFinite(entered)) {
-        lastResult = null;
-        $("softPressure").textContent = $("firmPressure").textContent = "—";
-        setStatus("Saisissez les poids sous forme de nombres.", true);
-        return;
-      }
 
+      const weight = Number($("weightBody").value) + Number($("weightBike").value);
       const warnings = [];
-      const weight = Math.min(Math.max(entered, MIN_WEIGHT_KG), MAX_WEIGHT_KG);
-      if (entered !== weight) {
-        const sign = entered > weight ? ">" : "<";
-        warnings.push(`Attention: poids ${sign}${weight}kg n'est pas supporté. Nous ne disposons d’aucune donnée pour cette plage.`);
-      }
 
       const pressure = (table) => weight * table[width].slope + table[width].intercept;
       const soft = pressure(data.softCoefficients);
@@ -581,8 +630,7 @@
 
       lastResult = {
         width,
-        weight: entered,
-        inRange: entered === weight,
+        weight,
         soft: Math.min(soft, MAX_PRESSURE_PSI),
         firm: Math.min(firm, MAX_PRESSURE_PSI)
       };
@@ -710,8 +758,6 @@
     // Bouton « Enregistrer » : calcule puis demande le nom du profil
     function askProfileName() {
       recompute();
-      // Pas de profil pour un poids hors plage : les pressions ne lui correspondraient pas
-      if (!lastResult?.inRange) return;
       pending = {
         width: lastResult.width,
         weight: Math.round(lastResult.weight * 10) / 10,
@@ -746,15 +792,16 @@
     function applySettings() {
       applyTheme();
       $("weightBody").value = settings.weight;
+      syncSlider($("weightBody"));	  
       showResult();
       renderProfiles();
     }
 
     function fillSettingsFields() {
       $("settingsWeight").value = settings.weight;
+      syncSlider($("settingsWeight"));	  
       $("unitSelect").value = settings.unit;
       $("themeSelect").value = settings.theme;
-      $("settingsError").hidden = true;
     }
 
     function openSettings() {
@@ -771,14 +818,8 @@
     }
 
     function saveSettings() {
-      const weight = $("settingsWeight").value.trim();
-      const kg = toNumber(weight);
-      if (weight && !(kg > 0 && kg <= MAX_WEIGHT_KG)) {
-        $("settingsError").textContent = `Saisissez un poids valide (${MAX_WEIGHT_KG} kg maximum).`;
-        $("settingsError").hidden = false;
-        return;
-      }
-      const weightChanged = weight !== $("weightBody").value.trim();
+      const weight = $("settingsWeight").value;
+      const weightChanged = weight !== $("weightBody").value;
       Object.assign(settings, { weight, unit: $("unitSelect").value, theme: $("themeSelect").value });
       const saved = storeSettings();
       applySettings();
@@ -836,7 +877,11 @@
         data = parseData(await response.text());
         // Largeurs proposées : celles qui ont les deux jeux de coefficients
         const widths = Object.keys(data.softCoefficients).filter((w) => w in data.firmCoefficients);
-        $("stepWidth").replaceChildren(...widths.map((w) => new Option(w)));
+        const slider = $("stepWidth");
+        slider.min = Math.min(...widths);
+        slider.max = Math.max(...widths);
+        buildTicks(slider);
+        syncSlider(slider);
         $("updateBtn").disabled = $("saveBtn").disabled = false;
       } catch (error) {
         console.error(error);
@@ -858,6 +903,25 @@
     $("settingsSaveBtn").addEventListener("click", saveSettings);
     $("settingsResetBtn").addEventListener("click", resetSettings);
     darkQuery.addEventListener("change", applyTheme);
+	
+    for (const id of ["stepWidth", "weightBody", "weightBike", "settingsWeight"]) {
+      $(id).addEventListener("input", () => syncSlider($(id)));
+    }
+	// Info-bulle : s'ouvre au clic sur « ? », se ferme au clic ailleurs ou avec Échap
+	function toggleInfo(show) {
+	  $("widthInfo").hidden = !show;
+	  $("widthInfoBtn").setAttribute("aria-expanded", String(show));
+	}
+	$("widthInfoBtn").addEventListener("click", (event) => {
+	  event.stopPropagation();
+	  toggleInfo($("widthInfo").hidden);
+	});
+	document.addEventListener("click", () => toggleInfo(false));
+	document.addEventListener("keydown", (event) => event.key === "Escape" && toggleInfo(false));
+    buildTicks($("stepWidth"));
+    buildTicks($("weightBike"));
+    syncSlider($("stepWidth"));
+    syncSlider($("weightBike"));
 
     applySettings();
     loadData();
