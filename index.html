@@ -280,6 +280,8 @@
       }
       td { display: block; padding: 2px 0; border: 0; }
       td:nth-child(1) { grid-area: name; align-self: center; font-weight: 700; font-size: 0.82rem; white-space: normal; overflow-wrap: anywhere; }
+	  .name-part { display: block; }
+	  .sep { display: none; }
       td:nth-child(2) { grid-area: width; color: var(--muted); }
       td:nth-child(3) { grid-area: weight; color: var(--muted); text-align: right; }
       td.soft { grid-area: soft; }
@@ -649,9 +651,15 @@
       }
       for (const p of settings.profiles) {
         const row = body.insertRow();
-        for (const value of [p.name, p.width + " mm", p.weight + " kgs"]) {
-          row.insertCell().textContent = value;
-        }
+		// « | » dans le nom : saut de ligne sur les vignettes, séparateur dans le tableau
+		const nameCell = row.insertCell();
+		p.name.split("|").forEach((part, i) => {
+		  if (i) nameCell.append(Object.assign(document.createElement("span"), { className: "sep", textContent: " | " }));
+		  nameCell.append(Object.assign(document.createElement("span"), { className: "name-part", textContent: part.trim() }));
+		});
+		for (const value of [p.width + " mm", p.weight + " kgs"]) {
+		  row.insertCell().textContent = value;
+		}
         for (const key of ["soft", "firm"]) {
           const cell = row.insertCell();
           cell.className = key;
