@@ -1,11 +1,22 @@
 const PREFIX = "tire-pressure-";
-const CACHE = PREFIX + "v2";
+const CACHE = PREFIX + "v1";
 const ASSETS = [
-  "./", "./index.html", "./manifest.json",
-  "./assets/css/base.css", "./assets/css/form.css", "./assets/css/profiles.css",
-  "./assets/js/app.js", "./assets/js/dom.js", "./assets/js/storage.js", "./assets/js/data.js",
-  "./assets/js/sliders.js", "./assets/js/profiles.js", "./assets/js/content.js",
-  "./assets/data/pressure.yaml", "./assets/content/notes.md", "./assets/content/copyright.md"
+  "./", 
+  "./index.html", 
+  "./manifest.json",
+  "./assets/content/notes.md", 
+  "./assets/content/copyright.md",
+  "./assets/css/base.css", 
+  "./assets/css/form.css", 
+  "./assets/css/profiles.css",
+  "./assets/data/pressure.yaml", 
+  "./assets/js/app.js", 
+  "./assets/js/dom.js", 
+  "./assets/js/storage.js", 
+  "./assets/js/data.js",
+  "./assets/js/sliders.js", 
+  "./assets/js/profiles.js", 
+  "./assets/js/content.js"
 ];
 
 self.addEventListener('install', event => {
