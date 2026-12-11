@@ -1,0 +1,141 @@
+/* Formulaire : champs, sliders, info-bulle */
+
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.field-value {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.label-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-help {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.info-bubble {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.78rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+}
+
+/* Slider : ligne et partie parcourue en arrière-plan, points sous le curseur */
+.range {
+  --thumb: 22px;
+  --p: 0;  /* position du curseur, de 0 à 1 */
+  position: relative;
+  height: var(--thumb);
+}
+
+.rail, .ticks {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.rail {
+  left: 0;
+  right: 0;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  left: 0;
+  width: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p));
+  height: 100%;
+  background: var(--accent);
+}
+
+.ticks {
+  left: calc(var(--thumb) / 2);
+  right: calc(var(--thumb) / 2);
+  height: 3px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.tick {
+  width: 3px;
+  height: 3px;
+  margin: 0 -1.5px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.28);
+}
+
+.range input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.range input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; }
+.range input::-moz-range-track { height: var(--thumb); background: transparent; }
+
+.range input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.range input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
